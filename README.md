@@ -4,6 +4,8 @@
 
 Turn 3D models, videos and images into halftone print dots, right in your browser.
 
+**[Try it live →](https://www.matthewkwong.com/mono-halftone/)**
+
 - **Bring anything:** GLB, GLTF, FBX, OBJ, STL, MP4, MOV, WebM, JPG, PNG or WebP
 - **Shape the dots:** circles, diamonds, squares or lines, in any two colors
 - **Animate it:** smooth spins, or choppy hand-drawn and stop-motion styles
