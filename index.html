@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Mono halftone</title>
+<meta name="description" content="Turn 3D models, videos and images into black and white print dots, then export video, images or transparent cut-outs. Runs in your browser.">
+<meta property="og:title" content="Mono halftone"><meta property="og:type" content="website"><meta property="og:description" content="Turn 3D models, videos and images into print dots, then export video, images or transparent cut-outs.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<main id="stage" aria-label="Live halftone render, drag to orbit"><div id="msg">Loading the 3D renderer</div><svg id="guides" aria-hidden="true"></svg><div id="rlayer"></div><svg id="axis" hidden><path class="halo"/><path class="line"/><g id="pivot" tabindex="0" role="button" aria-label="Turning axis. Drag, or use the arrow keys, to move it"><circle r="16" fill="transparent"/><circle r="7" class="dot"/></g></svg><div id="rtop" class="ruler" hidden title="Drag down to add a horizontal guide"><svg></svg><i></i></div><div id="rleft" class="ruler" hidden title="Drag right to add a vertical guide"><svg></svg><i></i></div><div id="rcorner" class="ruler" hidden></div><div id="rtip" hidden></div><div id="topbar"><h1>Mono halftone</h1><div class="tools" role="toolbar" aria-label="Scene tools">
+<button id="undo" disabled title="Undo (Ctrl or Cmd Z)" aria-label="Undo"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h9a5 5 0 010 10H8"/></svg></button>
+<button id="redo" disabled title="Redo (Ctrl or Cmd Shift Z)" aria-label="Redo"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l4 4-4 4M17 8H8a5 5 0 000 10h4"/></svg></button>
+<button id="fitq" title="Center and fit the model"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4M8 10h4M10 8v4"/></svg><span>Fit</span></button>
+<label title="Stop drags from moving the view"><input type="checkbox" id="lock"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6a3 3 0 016 0v3"/></svg><span>Lock view</span></label>
+<label title="Scrub, play and pause the turn"><input type="checkbox" id="tl"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14M8 6v8M3 7v6M17 7v6"/></svg><span>Timeline</span></label>
+<button id="reset" title="Reset all settings"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a6 6 0 106-6 6 6 0 00-5 3M4 3v4h4"/></svg><span>Reset</span></button></div></div>
+<div id="tlbar" hidden role="group" aria-label="Timeline">
+<button id="tlplay" class="solid" aria-label="Play"><svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor"><path id="tlicon" d="M5 3l12 7-12 7z"/></svg></button>
+<div class="track"><input type="range" id="scrub" min="0" max="360" step="1" value="0" aria-label="Timeline position"><div class="ticks"></div><div id="tltip" hidden></div></div>
+<input class="num" id="tlnum" inputmode="decimal" autocomplete="off" aria-label="Timeline position, type a value">
+<label id="tltimebox" title="Click to change how long it lasts"><span id="tlnow"></span><input class="num" id="tldur" inputmode="decimal" autocomplete="off" aria-label="Duration in seconds, type a value"></label></div>
+<div id="live" hidden><i></i><span id="clock"></span><button id="stop">Stop</button></div></main>
+<aside>
+<nav id="tabs" class="tabs" role="tablist" aria-label="Settings"><button role="tab" id="tab0" aria-controls="pane0">Source</button><button role="tab" id="tab1" aria-controls="pane1">Dots</button><button role="tab" id="tab5" aria-controls="pane5">Border</button><button role="tab" id="tab2" aria-controls="pane2">Motion</button><button role="tab" id="tab3" aria-controls="pane3">Layout</button><button role="tab" id="tab4" aria-controls="pane4">Light</button></nav>
+<div id="panes">
+<section id="pane0" role="tabpanel" aria-labelledby="tab0">
+<div class="dd"><span class="lab" id="modellab">Show</span><button id="modelbtn" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="modelmenu" aria-labelledby="modellab modelname"><span id="modelname"></span><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+<div id="modelmenu" role="listbox" aria-labelledby="modellab" hidden></div><select id="model" tabindex="-1" aria-hidden="true"></select></div>
+<button id="pick" class="drop"><b>Add a model, video or image</b><span>or drop a model or video on the scene</span></button><input type="file" id="file" multiple hidden>
+<p id="note" role="status">3D: GLB, GLTF, FBX, OBJ, STL. Video: MP4, MOV, WebM. Images: JPG, PNG, WebP.</p>
+<div id="mine" class="stack" hidden><label class="ck">Use the model's textures<input type="checkbox" role="switch" id="own"></label>
+<label class="ck" id="playl"><span id="playt">Play its animation</span><input type="checkbox" role="switch" id="play"></label>
+<div id="flatset" class="stack" hidden><div class="g" data-g="trim"></div><div class="two"><button id="fill">Fill frame</button><button id="whole">Show all</button></div></div>
+<div class="two"><button id="tip">Tip 90°</button><button id="del">Remove</button></div>
+<div id="partbox" class="stack"><div class="rl"><h2>Parts in this file</h2><button id="allparts">Show all</button></div><div id="parts"></div></div></div>
+<h2 id="sizeh">Size and lean</h2><div class="g" data-g="model"></div>
+</section>
+<section id="pane1" role="tabpanel" aria-labelledby="tab1">
+<fieldset><legend>Shape</legend><div class="seg"><label><input type="radio" name="shape" id="s0" value="0" aria-label="Circle" checked><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="8"/></svg></label>
+<label><input type="radio" name="shape" id="s1" value="1" aria-label="Diamond"><svg viewBox="0 0 22 22"><path d="M11 1l10 10-10 10L1 11z"/></svg></label>
+<label><input type="radio" name="shape" id="s2" value="2" aria-label="Square"><svg viewBox="0 0 22 22"><path d="M4 4h14v14H4z"/></svg></label>
+<label><input type="radio" name="shape" id="s3" value="3" aria-label="Line"><svg viewBox="0 0 22 22"><path d="M2 3h18v3H2zM2 9.5h18v3H2zM2 16h18v3H2z"/></svg></label></div></fieldset>
+<div class="g" data-g="dots"></div>
+<h2>Tone</h2><div class="g" data-g="tone"></div>
+<h2>Color</h2>
+<div class="cols"><label>Ink<input type="color" id="ink"></label><label>Paper<input type="color" id="paper"></label><button id="swap">Swap</button></div>
+<label class="ck">Transparent paper<input type="checkbox" role="switch" id="pclear"></label><p id="clearnote"></p>
+<label class="ck">Invert light and dark<input type="checkbox" role="switch" id="invert"></label>
+</section>
+<section id="pane5" role="tabpanel" aria-labelledby="tab5">
+<p>An outline around your model, like a sticker or a paper cut-out. It shows in videos, images and cut-outs.</p>
+<div class="g" data-g="cut"></div>
+<div id="borderset" class="stack"><div class="cols"><label>Color<input type="color" id="bufc"></label><button id="bufauto">Match background</button></div>
+<div id="roughset" class="stack"><fieldset><legend>Edge style</legend><div class="seg"><label><input type="radio" name="edge" id="edge0" value="0">Scissor cut</label><label><input type="radio" name="edge" id="edge1" value="1">Torn</label></div></fieldset>
+<div class="g" data-g="chunk"></div>
+<label class="ck">Redraw the edge as it moves<input type="checkbox" role="switch" id="boil"></label><div class="g" data-g="edge"></div></div>
+<label class="ck">Preview on transparent<input type="checkbox" role="switch" id="chk"></label><p id="bordernote"></p></div></section>
+<section id="pane2" role="tabpanel" aria-labelledby="tab2">
+<h2>Animation style</h2>
+<div id="styletabs" class="seg" role="tablist" aria-label="Animation style"></div>
+<div id="styles" role="tabpanel"></div><div class="g" data-g="post"></div>
+<p id="stylenote"></p>
+<h2>Spin</h2>
+<label class="ck">Spin the model<input type="checkbox" role="switch" id="spin"></label>
+<div id="spinset" class="stack">
+<fieldset id="axis-f"><legend>Style</legend><div class="seg"><label><input type="radio" name="axis" id="a1" value="1">Turntable</label><label><input type="radio" name="axis" id="a0" value="0">Tumble</label><label><input type="radio" name="axis" id="a2" value="2">Roll</label></div></fieldset>
+<fieldset id="dir-f"><legend>Direction</legend><div class="seg"><label><input type="radio" name="dir" id="dir1" value="1">Forward</label><label><input type="radio" name="dir" id="dir-1" value="-1">Reverse</label></div></fieldset>
+<div class="g" data-g="motion"></div>
+<p id="calc"></p></div>
+<h2>Where the turn begins</h2><div class="g" data-g="start"></div>
+<div class="two"><button id="flip">Flip 180°</button><button id="here">Start here</button></div>
+<h2>Turning axis</h2>
+<label class="ck">Show axis on the scene<input type="checkbox" role="switch" id="axshow"></label>
+<p>Drag the red dot to move the point the model turns around, or set it here. 0% is the middle of the model.</p>
+<div class="g" data-g="pivot"></div><button id="pivreset">Reset axis to center</button>
+<h2>Extra movement</h2><div class="g" data-g="extra"></div>
+<p id="moving" role="status"></p><button id="halt">Stop all motion</button></section>
+<section id="pane3" role="tabpanel" aria-labelledby="tab3">
+<h2>Frame</h2>
+<fieldset id="frame-f" aria-label="Frame"><div class="seg"><label><input type="radio" name="frame" id="frame0" value="0">View</label><label><input type="radio" name="frame" id="frame1" value="1">1:1</label><label><input type="radio" name="frame" id="frame2" value="2">9:16</label><label><input type="radio" name="frame" id="frame3" value="3">16:9</label></div></fieldset>
+<button id="centre">Center and fit model</button>
+<label class="ck">Keep centered<input type="checkbox" role="switch" id="auto"></label>
+<div class="g" data-g="comp"></div>
+<h2>Guides</h2>
+<p>On screen only. They are never exported.</p>
+<fieldset aria-label="Guides"><div class="chips"><label><input type="checkbox" id="gthird">Thirds</label><label><input type="checkbox" id="ggold">Golden ratio</label><label><input type="checkbox" id="gmid">Center</label><label><input type="checkbox" id="gdiag">Diagonals</label><label><input type="checkbox" id="gsafe">Safe areas</label><label><input type="checkbox" id="gmargin">Margin</label><label><input type="checkbox" id="ggrid">Grid</label></div></fieldset>
+<div class="g" data-g="grid"></div>
+<div class="cols" id="guide-r"><label>Guide color<input type="color" id="guide"></label></div>
+<label class="ck">Rulers and custom guides<input type="checkbox" role="switch" id="rulers"></label>
+<div id="rulerset" class="stack" hidden><p>Drag from a ruler onto the scene to add a guide. Drag it to any edge of the frame to remove it.</p>
+<div class="two"><button id="addx">Add vertical</button><button id="addy">Add horizontal</button></div>
+<div id="rlist"></div><p id="rsize"></p>
+<label class="ck" id="rlock-l">Lock guides<input type="checkbox" role="switch" id="rlock"></label><button id="rclear">Remove all custom guides</button></div>
+<h2>Background image</h2>
+<button id="bgpick">Add background image</button><input type="file" id="bgfile" accept="image/*" hidden>
+<p id="bgnote" role="status">JPG, PNG or WebP. You can also drop it on the scene.</p>
+<div id="bgset" class="stack" hidden><div class="g" data-g="bg"></div>
+<fieldset id="bgfit-f"><legend>Fit</legend><div class="seg"><label><input type="radio" name="bgfit" id="bgfit0" value="0">Fill frame</label><label><input type="radio" name="bgfit" id="bgfit1" value="1">Show whole</label></div></fieldset>
+<button id="bgdel">Remove image</button></div></section>
+<section id="pane4" role="tabpanel" aria-labelledby="tab4">
+<h2>Light</h2><div class="g" data-g="light"></div>
+<h2>Surface</h2><div class="g" data-g="surface"></div>
+<p id="surfnote">This model is using its own textures. Turn them off in Model to set the surface here.</p>
+<h2>Camera</h2><div class="g" data-g="view"></div>
+<button id="recentre">Reset camera</button></section>
+</div>
+<section id="sheet" aria-label="Export" hidden>
+<nav class="tabs" role="tablist" aria-label="Export type"><button role="tab" id="out0" aria-controls="sheetbody">Video</button><button role="tab" id="out1" aria-controls="sheetbody">Cut-out</button><button role="tab" id="out2" aria-controls="sheetbody">Image</button><button role="tab" id="out3" aria-controls="sheetbody">React</button></nav>
+<div id="sheetbody" role="tabpanel">
+<p id="about"></p>
+<fieldset id="kind-f"><legend>What to keep</legend><div class="seg"><label><input type="radio" name="kind" id="kind1" value="1">Model and dots</label><label><input type="radio" name="kind" id="kind2" value="2">Dots only</label></div></fieldset>
+
+<button id="editborder">Border settings</button>
+<fieldset id="mode-f"><legend>How to record</legend><div class="seg"><label><input type="radio" name="mode" id="mode0" value="0">Perfect loop</label><label><input type="radio" name="mode" id="mode1" value="1">Live</label></div></fieldset>
+<fieldset id="seq-f"><legend>Save as</legend><div class="seg"><label><input type="radio" name="seq" id="seq0" value="0">Animation</label><label><input type="radio" name="seq" id="seq1" value="1">Single image</label></div></fieldset>
+<fieldset id="res-f"><legend>Size</legend><div class="seg"><label><input type="radio" name="res" id="res1080" value="1080">1080p</label><label><input type="radio" name="res" id="res2160" value="2160">4K</label></div></fieldset>
+<fieldset id="uniq-f"><legend>Frames in the file</legend><div class="seg"><label><input type="radio" name="uniq" id="uniq0" value="0"><span></span></label><label><input type="radio" name="uniq" id="uniq1" value="1"><span></span></label></div></fieldset>
+<div class="g" data-g="rec"></div>
+<p id="plan"></p>
+<div id="codebox" class="stack"><fieldset id="codeFile-f"><legend>File</legend><div class="seg"><label><input type="radio" name="codeFile" id="codeFile0" value="0">effect.tsx</label><label><input type="radio" name="codeFile" id="codeFile1" value="1">effect-scene.tsx</label></div></fieldset>
+<pre id="src" tabindex="0"></pre></div>
+<p id="recnote" role="status"></p>
+</div></section>
+<div id="presets" role="dialog" aria-labelledby="ph" hidden><h2 id="ph">Presets</h2><p id="pabout">Saves your dots, colors, border, animation style, spin and light. Your model, its position and the background image stay as they are.</p>
+<form id="prow"><input id="pname" maxlength="40" autocomplete="off" placeholder="Name this look" aria-label="Preset name"><button id="padd" class="solid">Save</button></form>
+<div id="plist"></div><p id="psay" role="status"></p>
+<div id="pfoot"><button id="pout">Save all to a file</button><button id="pin">Open a preset file</button><input type="file" id="pfile" accept=".json,application/json" hidden></div></div>
+<footer><button id="preb" aria-haspopup="dialog" aria-expanded="false" aria-controls="presets">Presets</button><button id="back" hidden>Back</button><button id="exp" class="solid">Export</button><button id="go" class="solid" hidden></button></footer>
+</aside>
+<dialog id="take" aria-label="Your recording"><div class="bar"><button id="keep" class="solid">Save video</button><button id="toss" style="margin-left:auto">Close</button></div><p id="takenote" role="status"></p><img id="pic" alt="First frame of the cut-out" hidden><video id="vid" loop muted autoplay playsinline controls></video></dialog>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/controls/OrbitControls.js"></script>
+<script type="text/plain" id="glsl">
+uniform float uCell;
+uniform float uAngle;
+uniform float uShape;
+uniform float uBrightness;
+uniform float uContrast;
+uniform float uInvert;
+uniform float uGain;
+uniform float uSoftness;
+uniform vec3 uInk;
+uniform vec3 uPaper;
+uniform sampler2D uImage;
+uniform float uImageAspect;
+uniform float uImageOpacity;
+uniform float uImageWhole;
+
+// How much ink a point needs: 0 = bare paper, 1 = solid
+float inkAmount(vec2 st) {
+  vec3 rgb = clamp(texture2D(inputBuffer, clamp(st, 0.0, 1.0)).rgb, 0.0, 1.0);
+  float l = pow(dot(rgb, vec3(0.2126, 0.7152, 0.0722)), 1.0 / 2.2);
+  l = clamp((l - 0.5) * uContrast + 0.5 + uBrightness, 0.0, 1.0);
+  return clamp(mix(1.0 - l, l, uInvert) * uGain, 0.0, 1.0);
+}
+
+void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+  float s = sin(uAngle);
+  float c = cos(uAngle);
+  vec2 q = (uv - 0.5) * resolution;
+  vec2 p = vec2(c * q.x + s * q.y, -s * q.x + c * q.y) / uCell;
+  vec2 cell = floor(p);
+  float aa = 0.7 / uCell + uSoftness * 0.3;
+  float cover = 0.0;
+
+  // Neighbouring dots can grow into this cell, so check all nine
+  for (int i = -1; i <= 1; i++) {
+    for (int j = -1; j <= 1; j++) {
+      vec2 m = cell + vec2(float(i), float(j)) + 0.5;
+      if (uShape > 2.5) m.x = p.x;
+      vec2 g = vec2(c * m.x - s * m.y, s * m.x + c * m.y) * uCell;
+      float k = inkAmount(g / resolution + 0.5);
+      vec2 d = abs(p - m);
+      float dist = length(d);
+      float r = sqrt(k) * 0.7072;
+      if (uShape > 2.5) { dist = d.y; r = k * 0.5; }
+      else if (uShape > 1.5) { dist = max(d.x, d.y); r = sqrt(k) * 0.5; }
+      else if (uShape > 0.5) { dist = d.x + d.y; r = sqrt(k); }
+      // full tone must close up with no hairline gaps
+      r += aa * smoothstep(0.97, 1.0, k);
+      cover = max(cover, (1.0 - smoothstep(r - aa, r + aa, dist)) * smoothstep(0.004, 0.02, k));
+    }
+  }
+  // The image sits on the empty field: paper normally, ink when inverted
+  vec3 paper = uPaper;
+  vec3 ink = uInk;
+  if (uImageAspect > 0.0) {
+    float wide = (resolution.x / resolution.y) / uImageAspect;
+    vec2 fill = wide > 1.0 ? vec2(1.0, 1.0 / wide) : vec2(wide, 1.0);
+    vec2 whole = wide > 1.0 ? vec2(wide, 1.0) : vec2(1.0, 1.0 / wide);
+    vec2 st = (uv - 0.5) * mix(fill, whole, uImageWhole) + 0.5;
+    vec4 photo = texture2D(uImage, clamp(st, 0.0, 1.0));
+    vec2 inside = step(vec2(0.0), st) * step(st, vec2(1.0));
+    float amount = uImageOpacity * inside.x * inside.y;
+    // photo is premultiplied, so transparent edges blend without a dark line
+    float onPaper = amount * (1.0 - uInvert);
+    float onInk = amount * uInvert;
+    paper = paper * (1.0 - photo.a * onPaper) + photo.rgb * onPaper;
+    ink = ink * (1.0 - photo.a * onInk) + photo.rgb * onInk;
+  }
+  outputColor = vec4(mix(paper, ink, cover), 1.0);
+}
+</script>
+<script src="js/app.js"></script>
+</body></html>
